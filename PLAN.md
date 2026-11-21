@@ -30,9 +30,15 @@ Terraform provisions the Cognito user pool, API Gateway, Lambda, DynamoDB, loggi
 - Three initial queued syncs failed with unknown causes before failure classifications were deployed. Three subsequent queued syncs succeeded; the prior failures remain unexplained. The dead-letter alarm has no notification action. Review these and other recovery, security, and cost gaps before Phase 5.
 - Keep the application hard-coded to Sandbox until the user reviews their actual Plaid account's Production access, plan, Item limits, and quoted Transactions price. Never use `/transactions/refresh` or paid Balance, Recurring Transactions, or Enrich add-ons unless the user explicitly changes that decision.
 
-## Phase 4: dashboard MVP — next phase
+## Phase 4: dashboard MVP — in progress
 
-Phase 4 remains Sandbox-only. Before implementation, inspect the current schema and agree on a small end-to-end slice. The original plan calls for the following authenticated API interfaces:
+Phase 4 remains Sandbox-only. The user reports that categories and allowances, transaction review and classification, shared rules, expected entries, manual and automatic forecast matching, and an estimated 12-month forecast were merged and deployed. Selected deployed Sandbox cases passed; see `PROGRESS.md` for their scope. These slices do not complete the dashboard MVP.
+
+The current forecast starts with available checking and savings balances (current as fallback) minus current credit-card balances, then adds unmatched expected income and expenses from today through the next 11 calendar months. The user chose to treat matched pending transactions as fulfilled, withhold totals when a required balance is missing, and show a labeled estimate when timing is uncertain. Balances may be cached; no pending adjustment is made, so the estimate can be inaccurate. All eligible accounts are included; account enable/disable selection is not implemented. Expected-entry edits have effective dates; retirement preserves history. Shared rules can independently classify and match forecasts, and automatic matches are recalculated and require unambiguous candidates.
+
+Remaining Phase 4 work includes annual and monthly reporting with explicit year selection; transaction pagination and additional filters; an overview of cash, card debt, net available money, spending and remaining allowance; fuller account status, last-sync, error and reconnect controls; category management, including an explicit safe deletion policy; and broader spending, balance, forecast and signed-in browser reconciliation. Review the effect of unavailable matched transactions and pending-to-posted changes before treating forecast totals as reliable. The current APIs load all transactions, and the account UI and budget copy do not yet reflect all current behavior.
+
+The original plan calls for the following authenticated API interfaces (some routes differ from the implemented design):
 
 - `GET /v1/dashboard?month=YYYY-MM` and `GET /v1/transactions` with pagination and filters.
 - `PATCH /v1/transactions/{transaction_id}`, category CRUD, vendor-rule CRUD, `POST /v1/category-rules/preview`, and `POST /v1/category-rules/{rule_id}/apply`.
