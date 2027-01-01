@@ -1,6 +1,13 @@
 # Auto Budget progress and handoff
 
-Last updated: 2026-11-21. This is a snapshot; inspect the repository, current AWS state, and user instructions before acting.
+Last updated 2027-01-01. Check the current checkout before acting. The deployment history below records earlier Sandbox runs.
+
+## Local verification baseline
+
+- 2027-01-01, application checkout at `b0223c2` with the workflow changes in this update. Ruff and all 64 backend tests passed on Python 3.12 using the network-blocked test runner and mocked AWS and Plaid. The Conda environment needed the pinned RE2 wheel, supplied for the run from the local cache in a temporary directory. FastAPI/TestClient and Mangum emitted dependency deprecation warnings.
+- The frontend built from locked dependencies on local Node 26. A synthetic Playwright run on installed Chrome created a category, saved a 5005-cent December allowance, read it back after reload, and found January blank. The mock recorded the writes and reads. The screenshots, accessibility snapshot, and result survived teardown in the run's printed temporary evidence directory. The isolated browser used the mock API and a synthetic session.
+- Both project skills passed Codex's skill validator and were listed as enabled repository skills by Codex CLI 0.180.0. The financial review examples reconciled the December purchase and January refund through the dashboard API, and the pending match and missing-balance cases through the projection function.
+- Terraform formatting and validation passed locally using copied configuration, a cached provider, and the remote backend disabled. The browser and provider validation needed local socket permissions. Linux Lambda packaging is a CI check. Live verification still includes the newer Cognito/API Gateway signed-in flows, Plaid Sandbox reconciliation, and observing the actual seven-day recovery schedule.
 
 ## Phase 4 status and verification
 
@@ -19,13 +26,13 @@ Last updated: 2026-11-21. This is a snapshot; inspect the repository, current AW
 - After the IAM fix, a fresh deployed Sandbox test imported and automatically rule-classified 30 synthetic transactions in 10.3 seconds including queue wait. Direct API Lambda invocations with a temporary membership verified rule creation, regex preview, applying 29 historical transactions in batches of 25 and 4, preservation of a manual override, edit, and delete. API Gateway separately rejected an unauthenticated request. Deployed disconnect removed the disposable Item, and its temporary household, membership, Item records and token parameter were verified removed. This did not test a signed-in browser through API Gateway or reconcile the dashboard's spending totals.
 - A local worker using real Plaid Sandbox and isolated temporary AWS records previously imported and rule-classified 200 synthetic transactions in 41.8 seconds. After batching strongly consistent reads, a second disposable Item completed the same check in 13.1 seconds. Both Items were removed, their temporary table rows were verified absent, and their temporary token parameters were deleted. These are not deployed Lambda or large-history tests; DynamoDB still charges for the underlying reads.
 - The transaction and dashboard endpoints load all transactions for each connected Item and do not yet paginate. Totals need reconciliation with disposable Sandbox examples, including refunds, pending-to-posted transitions, exclusions and income. A signed-in browser flow through API Gateway has not been tested for the new rules; the direct Lambda tests do not prove gateway JWT validation or browser behavior. Phase 4 remains incomplete.
-- The last application checks for the rule slice passed: 49 backend tests, Ruff, the frontend build, and Terraform formatting and validation. Tests used a temporary RE2 installation; install updated dependencies with `python -m pip install -e '.[dev]'` in the backend environment. Linux Lambda packaging and deployed route behavior should continue to be checked in CI and Sandbox.
+- The November 2026 application checks for the rule slice passed 49 backend tests, Ruff, the frontend build, and Terraform formatting and validation. The January baseline above covers the current application checkout.
 
 ## Project and workflow
 
 - Repository: `auto-budget`; user intends to keep it public. Frontend is local at `http://localhost:5173`; backend is deployed to AWS in `us-east-1`.
 - The original plan specifies user-defined categories and vendor rules as the source of budget categorization. Plaid categories may be retained as raw metadata only; do not automatically map them into budget categories.
-- User uses Conda environment `auto-budget` and Node.js. Run backend checks with `conda run -n auto-budget python -m pytest` and `conda run -n auto-budget ruff check .` from `backend`; run `npm run build` from `frontend`.
+- Use the Conda environment `auto-budget` and Node.js. [README.md](README.md#local-setup-and-verification) has the local commands and links to both repository skills.
 - Deployment normally uses the GitHub Actions Deploy workflow: a main-branch push creates a plan; manually run the workflow with apply checked after reviewing it. Preserve the `BUDGET_ALERT_EMAIL` GitHub secret to avoid removing the existing budget. Terraform uses S3-native locking.
 - The automatic main-branch Terraform plan and a manual apply can overlap and contend for the state lock. Wait for the automatic plan to finish and review it before starting the manual apply; never disable locking to work around a collision. Inspect the working tree and preserve uncommitted work.
 

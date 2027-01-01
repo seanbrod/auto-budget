@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Auto Budget"
+  short_description: "Run local and synthetic dashboard checks"
+  default_prompt: "Use $verify-auto-budget to verify the affected Auto Budget workflow and report the evidence."

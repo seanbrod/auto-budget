@@ -1,6 +1,6 @@
 # Auto Budget project plan
 
-This document records the agreed direction for the next chat. Check `PROGRESS.md` and the current repository and AWS state before making changes; plans and pricing can change.
+This document records the agreed project direction and acceptance criteria. Use `PROGRESS.md` and the current checkout to resume work. Verify deployed state and pricing when planning authorized AWS or Plaid changes.
 
 ## Product goals
 
@@ -56,12 +56,12 @@ Implementation should cover:
 
 Rules specify a category, merchant-name or raw-name match field, exact/contains/regex operator, normalized value, priority, and enabled status. The first matching active rule wins unless a manual override exists. Provide a preview and an explicit option to apply a rule to existing transactions without overrides.
 
-Financial definitions agreed in the original plan:
+Agreed financial definitions for Phase 4:
 
 - Cash is available checking and savings balances, falling back to current balances. Card debt is current enabled credit-card balances. Net available money is cash minus card debt.
-- Monthly spending is eligible outgoing transactions minus refunds. Include and label pending transactions; exclude transfers, credit-card payments, income, and explicitly excluded transactions.
+- Monthly spending is eligible categorized outflows minus refunds. Include and label pending transactions, and count a linked pending-to-posted replacement once. Apply refunds in the month received. Omit transfers, credit-card payments, income, explicitly excluded transactions, and unclassified items from spending.
 - Remaining allowance is the configured amount minus eligible spending. Forecast balance is current net available money plus expected income minus expected expenses.
-- Use USD, calendar months, and `America/New_York`; no unused allowance rolls over. Validate pending-to-posted transitions and avoid double counting.
+- Use USD integer cents for budget amounts and calculations. Use calendar months and `America/New_York` for the reporting period. Unused allowance expires at month end.
 
 The exact phase boundaries and UI design remain open; don't assume reporting is complete simply because transactions are stored.
 
@@ -78,6 +78,8 @@ Configure SPA routing, long-lived hashed-asset caching, no-cache HTML, security 
 The planned deployment flow is test frontend and backend, package Lambdas, apply Terraform, build the frontend using Terraform outputs, sync the dashboard assets, and invalidate the CloudFront HTML entry point.
 
 ## Testing and acceptance
+
+Start with local synthetic examples, mocked API or service boundaries, and household-isolation checks. Use the [verification skill](.agents/skills/verify-auto-budget/SKILL.md) for behavior checks and the [financial review skill](.agents/skills/financial-correctness-review/SKILL.md) for financial or authorization changes. Record the commit, evidence, and verification environment in [PROGRESS.md](PROGRESS.md). Live Sandbox verification needs separate authorization.
 
 Test available-money and spending calculations, refunds, pending and posted transactions, exclusions, allowances, and forecasts. Cover rule operators, priority, disabled/conflicting/invalid rules, previews, and preservation of manual overrides. Verify pagination, cursor persistence, removals, duplicate webhooks, invalid signatures, retries, and weekly recovery of an intentionally missed webhook. Test missing, expired, wrong-user, and nonmember authorization, and verify financial responses are not cacheable. Run Terraform format/validation and application checks in CI. MVP acceptance requires accurate balances, reconciled spending, working categorization, editable allowances, forecasts, and secure access.
 
