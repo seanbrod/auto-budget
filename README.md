@@ -1,8 +1,8 @@
 # Automated Budget Dashboard
 
-A personal budgeting dashboard organized by calendar year and month. The frontend runs locally; its protected API and household membership live in AWS. Plaid and budget data are not yet connected.
+A personal budgeting dashboard with a local React frontend and an AWS-backed FastAPI service. Phase 4 is in progress. The dashboard supports Plaid Sandbox connections, categories, monthly allowances, transaction classification and rules, expected entries and matching, and an estimated 12-month forecast. See [PLAN.md](PLAN.md) for the remaining MVP requirements.
 
-## Run locally
+## Local setup and verification
 
 Requirements: Conda and Node.js 22 or later. From the project root, create the Conda environment once:
 
@@ -12,7 +12,7 @@ conda env create -f environment.yml
 
 If the `auto-budget` environment already exists, skip this step.
 
-After the AWS resources are deployed, configure the frontend as described below. Activate the environment and install the backend dependencies (also needed for the user setup script):
+From the project root, activate the environment and install the backend development dependencies:
 
 ```sh
 conda activate auto-budget
@@ -20,9 +20,24 @@ cd backend
 python -m pip install -e '.[dev]'
 ```
 
-Repeat the install after pulling dependency changes. Transaction rule patterns use RE2; lookaround and backreferences are not supported.
+Repeat the install after pulling dependency changes. Transaction rule patterns use RE2, which supports a subset of regular expression syntax.
 
-Start the frontend:
+From the project root:
+
+```sh
+conda run -n auto-budget ruff check backend
+conda run -n auto-budget python .agents/skills/verify-auto-budget/scripts/backend.py
+npm --prefix frontend ci
+npm --prefix frontend run build
+```
+
+In Codex, use `$verify-auto-budget` for the [local verification workflow](.agents/skills/verify-auto-budget/SKILL.md), including the optional Playwright browser check and setup. The browser check uses a synthetic household and intercepts API calls. Use `$financial-correctness-review` for [reviewing financial logic or household access](.agents/skills/financial-correctness-review/SKILL.md). See [PROGRESS.md](PROGRESS.md) for the dated baseline and live verification gaps.
+
+See [Codex skill maintenance](docs/codex-skills.md) before updating the locally adapted user-level skills.
+
+## Run the dashboard against AWS
+
+After deploying and configuring the AWS resources, start the frontend from the repository root:
 
 ```sh
 cd frontend
@@ -60,17 +75,17 @@ API Gateway validates Cognito tokens for `/api/me`, and the Lambda checks househ
 
 ## Checks
 
-Run `ruff check .` and `pytest` in `backend`, and `npm run build` in `frontend`. GitHub Actions runs these checks on pull requests and pushes to main. See [terraform/README.md](terraform/README.md) for the original infrastructure setup.
+GitHub Actions runs Ruff, pytest, the frontend build, and Lambda packaging on pull requests and pushes to main. See [terraform/README.md](terraform/README.md) for infrastructure setup. For a local Terraform format check, run `terraform -chdir=terraform/envs/dev fmt -check -recursive`. Provider validation can run against a temporary copy of the configuration with `terraform init -backend=false` and an available provider.
 
 To build the Lambda archive, run `python package_lambda.py` from `backend` on Linux with Python 3.12 and the target Lambda architecture. It creates `backend/dist/api.zip`; CI also checks packaging. This does not deploy the API.
 
-Phase 4 is in progress: the local dashboard can create categories, save monthly allowances, and manually classify Sandbox transactions after the new API routes are deployed. Spending totals are preliminary and need live Sandbox reconciliation; unclassified transactions are omitted. Use Sandbox data only; do not enter real financial credentials.
+Phase 4 spending and forecast totals still need broader reconciliation. Use synthetic data for routine checks. Live Sandbox verification requires explicit authorization and disposable test data.
 
 ## Phase 3 development status
 
 The Plaid Sandbox infrastructure has been deployed and tested with disposable Sandbox Items. Link-token creation, initial synchronization, account retrieval, and disconnect worked; the user also completed an interactive Link check without errors. A signed webhook was verified through to a worker sync. The code is fixed to Plaid's Sandbox host and the local dashboard labels its connections as test accounts; real accounts are not supported yet.
 
-The proposed implementation adds a queue and dead-letter queue, a worker Lambda, a weekly EventBridge rule, and a CloudWatch alarm. DynamoDB on-demand requests, point-in-time recovery, S3, and other services may incur costs; the $5 account-wide budget is an alert rather than a spending cap. The dead-letter alarm appears in CloudWatch but does not send an email notification.
+The deployment includes a queue and dead-letter queue, a worker Lambda, a weekly EventBridge rule, and a CloudWatch alarm. DynamoDB on-demand requests, point-in-time recovery, S3, and other services may incur costs. The $5 account-wide budget sends alerts. The dead-letter alarm appears in CloudWatch and has no email notification action.
 
 The GitHub deployer role's inline policy must include the permissions generated by the administrator procedure in [terraform/README.md](terraform/README.md#phase-2-deployment-permissions). The generated policy includes project queues, the schedule, and Lambda event source mappings. Review the GitHub Actions Terraform plan before applying it. Keep `BUDGET_ALERT_EMAIL` configured so the existing budget is retained.
 

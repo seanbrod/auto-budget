@@ -1,6 +1,6 @@
 # Auto Budget project plan
 
-This document records the agreed direction for the next chat. Check `PROGRESS.md` and the current repository and AWS state before making changes; plans and pricing can change.
+This document records the agreed project direction and acceptance criteria. Use `PROGRESS.md` and the current checkout to resume work. Verify deployed state and pricing when planning authorized AWS or Plaid changes.
 
 ## Product goals
 
@@ -30,9 +30,15 @@ Terraform provisions the Cognito user pool, API Gateway, Lambda, DynamoDB, loggi
 - Three initial queued syncs failed with unknown causes before failure classifications were deployed. Three subsequent queued syncs succeeded; the prior failures remain unexplained. The dead-letter alarm has no notification action. Review these and other recovery, security, and cost gaps before Phase 5.
 - Keep the application hard-coded to Sandbox until the user reviews their actual Plaid account's Production access, plan, Item limits, and quoted Transactions price. Never use `/transactions/refresh` or paid Balance, Recurring Transactions, or Enrich add-ons unless the user explicitly changes that decision.
 
-## Phase 4: dashboard MVP — next phase
+## Phase 4: dashboard MVP — in progress
 
-Phase 4 remains Sandbox-only. Before implementation, inspect the current schema and agree on a small end-to-end slice. The original plan calls for the following authenticated API interfaces:
+Phase 4 remains Sandbox-only. The user reports that categories and allowances, transaction review and classification, shared rules, expected entries, manual and automatic forecast matching, and an estimated 12-month forecast were merged and deployed. Selected deployed Sandbox cases passed; see `PROGRESS.md` for their scope. These slices do not complete the dashboard MVP.
+
+The current forecast starts with available checking and savings balances (current as fallback) minus current credit-card balances, then adds unmatched expected income and expenses from today through the next 11 calendar months. The user chose to treat matched pending transactions as fulfilled, withhold totals when a required balance is missing, and show a labeled estimate when timing is uncertain. Balances may be cached; no pending adjustment is made, so the estimate can be inaccurate. All eligible accounts are included; account enable/disable selection is not implemented. Expected-entry edits have effective dates; retirement preserves history. Shared rules can independently classify and match forecasts, and automatic matches are recalculated and require unambiguous candidates.
+
+Remaining Phase 4 work includes annual and monthly reporting with explicit year selection; transaction pagination and additional filters; an overview of cash, card debt, net available money, spending and remaining allowance; fuller account status, last-sync, error and reconnect controls; category management, including an explicit safe deletion policy; and broader spending, balance, forecast and signed-in browser reconciliation. Review the effect of unavailable matched transactions and pending-to-posted changes before treating forecast totals as reliable. The current APIs load all transactions, and the account UI and budget copy do not yet reflect all current behavior.
+
+The original plan calls for the following authenticated API interfaces (some routes differ from the implemented design):
 
 - `GET /v1/dashboard?month=YYYY-MM` and `GET /v1/transactions` with pagination and filters.
 - `PATCH /v1/transactions/{transaction_id}`, category CRUD, vendor-rule CRUD, `POST /v1/category-rules/preview`, and `POST /v1/category-rules/{rule_id}/apply`.
@@ -50,12 +56,12 @@ Implementation should cover:
 
 Rules specify a category, merchant-name or raw-name match field, exact/contains/regex operator, normalized value, priority, and enabled status. The first matching active rule wins unless a manual override exists. Provide a preview and an explicit option to apply a rule to existing transactions without overrides.
 
-Financial definitions agreed in the original plan:
+Agreed financial definitions for Phase 4:
 
 - Cash is available checking and savings balances, falling back to current balances. Card debt is current enabled credit-card balances. Net available money is cash minus card debt.
-- Monthly spending is eligible outgoing transactions minus refunds. Include and label pending transactions; exclude transfers, credit-card payments, income, and explicitly excluded transactions.
+- Monthly spending is eligible categorized outflows minus refunds. Include and label pending transactions, and count a linked pending-to-posted replacement once. Apply refunds in the month received. Omit transfers, credit-card payments, income, explicitly excluded transactions, and unclassified items from spending.
 - Remaining allowance is the configured amount minus eligible spending. Forecast balance is current net available money plus expected income minus expected expenses.
-- Use USD, calendar months, and `America/New_York`; no unused allowance rolls over. Validate pending-to-posted transitions and avoid double counting.
+- Use USD integer cents for budget amounts and calculations. Use calendar months and `America/New_York` for the reporting period. Unused allowance expires at month end.
 
 The exact phase boundaries and UI design remain open; don't assume reporting is complete simply because transactions are stored.
 
@@ -72,6 +78,8 @@ Configure SPA routing, long-lived hashed-asset caching, no-cache HTML, security 
 The planned deployment flow is test frontend and backend, package Lambdas, apply Terraform, build the frontend using Terraform outputs, sync the dashboard assets, and invalidate the CloudFront HTML entry point.
 
 ## Testing and acceptance
+
+Start with local synthetic examples, mocked API or service boundaries, and household-isolation checks. Use the [verification skill](.agents/skills/verify-auto-budget/SKILL.md) for behavior checks and the [financial review skill](.agents/skills/financial-correctness-review/SKILL.md) for financial or authorization changes. Record the commit, evidence, and verification environment in [PROGRESS.md](PROGRESS.md). Live Sandbox verification needs separate authorization.
 
 Test available-money and spending calculations, refunds, pending and posted transactions, exclusions, allowances, and forecasts. Cover rule operators, priority, disabled/conflicting/invalid rules, previews, and preservation of manual overrides. Verify pagination, cursor persistence, removals, duplicate webhooks, invalid signatures, retries, and weekly recovery of an intentionally missed webhook. Test missing, expired, wrong-user, and nonmember authorization, and verify financial responses are not cacheable. Run Terraform format/validation and application checks in CI. MVP acceptance requires accurate balances, reconciled spending, working categorization, editable allowances, forecasts, and secure access.
 

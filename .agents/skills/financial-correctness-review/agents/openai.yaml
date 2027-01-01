@@ -1,0 +1,4 @@
+interface:
+  display_name: "Financial Correctness Review"
+  short_description: "Review budget math and household isolation"
+  default_prompt: "Use $financial-correctness-review to review this Auto Budget diff and verify the amounts with synthetic examples."
